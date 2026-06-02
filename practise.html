@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CarePulse | Enterprise Hackathon Multi-Role Ecosystem</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
+        .dark-scrollbar::-webkit-scrollbar-thumb { background: #334155; }
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+        }
+        .mic-active { animation: pulse-glow 2s infinite; background-color: #ef4444 !important; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col antialiased transition-colors duration-300" id="bodyElement">
+
+    <div id="globalEmergencyAlert" class="hidden bg-red-600 text-white px-6 py-3 text-center font-bold tracking-wide shadow-lg animate-pulse flex items-center justify-between z-[100] sticky top-0">
+        <div class="flex items-center gap-3 mx-auto">
+            <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+            <span>CRITICAL ALERT: FALL DETECTED / SOS TRIGGERED FOR PATIENT RAHUL SHARMA (UNIT PT-4091)</span>
+        </div>
+        <button onclick="dismissEmergency()" class="bg-white/20 hover:bg-white/30 text-white text-xs px-3 py-1 rounded-lg transition-all">Dismiss</button>
+    </div>
+
+    <div class="flex flex-1 overflow-hidden relative">
+        
+        <aside class="w-72 bg-slate-900 text-slate-300 flex flex-col border-r border-slate-800 z-40 relative transition-all duration-300" id="sidebar">
+            <div class="p-6 border-b border-slate-800 flex items-center justify-between bg-slate-950/40">
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-500 text-white p-2.5 rounded-xl shadow-md shadow-emerald-500/20">
+                        <i class="fa-solid fa-heart-pulse text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-white tracking-tight flex items-center gap-1.5">CarePulse</h1>
+                        <p class="text-[10px] text-emerald-400 font-medium tracking-wider uppercase">Unified Health Hub</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-4 pt-4 pb-2">
+                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2 px-2">Select Active User Persona</label>
+                <select id="roleSelector" onchange="switchRoleDashboard(this.value)" class="w-full bg-slate-950 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-emerald-500 cursor-pointer">
+                    <option value="patient">👤 Patient Dashboard (Rahul)</option>
+                    <option value="doctor">🩺 Doctor Portal (Dr. Rao)</option>
+                    <option value="caregiver">🏡 Caregiver Terminal (Family)</option>
+                    <option value="elderly">👴 Elderly-Friendly Layout</option>
+                    <option value="admin">⚙️ Admin Control Console</option>
+                    <option value="ai-engine">🧠 Central AI Processing Engine</option>
+                </select>
+            </div>
+
+            <hr class="border-slate-800 my-2 mx-4">
+
+            <nav class="flex-1 px-3 space-y-1 overflow-y-auto custom-scrollbar dark-scrollbar" id="dynamicNavLinks">
+                </nav>
+
+            <div class="p-4 mx-3 mb-3 bg-slate-950/50 border border-slate-800 rounded-xl space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Voice Control Hub</span>
+                    <span id="voiceStatusBadge" class="text-[9px] bg-slate-800 text-slate-400 font-mono px-2 py-0.5 rounded">Idle</span>
+                </div>
+                <p class="text-[11px] text-slate-500 leading-normal">Say <span class="text-emerald-400 font-mono">"Go to Doctor"</span>, <span class="text-emerald-400 font-mono">"Trigger SOS"</span>, or <span class="text-emerald-400 font-mono">"Toggle Theme"</span>.</p>
+                <div id="voiceTranscriptContainer" class="hidden text-[10px] bg-slate-900 border border-slate-800 p-2 rounded text-slate-300 font-mono truncate">
+                    Listening...
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/20 flex items-center justify-between text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-slate-400 font-medium font-mono text-[11px]" id="systemClock">EHR v2.6 Online</span>
+                </div>
+                <button onclick="toggleGlobalTheme()" class="text-slate-400 hover:text-white transition-colors" title="Toggle Light/Dark Workspace Concept">
+                    <i class="fa-solid fa-moon text-sm" id="themeIcon"></i>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col overflow-y-auto bg-slate-50 transition-colors duration-300" id="mainWorkspace">
+            
+            <header class="bg-white border-b border-slate-200/80 px-8 py-4 flex flex-wrap justify-between items-center gap-4 sticky top-0 z-30 transition-colors duration-300" id="workspaceHeader">
+                <div>
+                    <span id="headerPersonaLabel" class="text-[10px] font-bold bg-blue-50 text-blue-600 px-2.5 py-1 rounded-full border border-blue-200/60 uppercase tracking-wider">Patient View</span>
+                    <h2 id="headerTitle" class="text-xl font-bold text-slate-900 tracking-tight mt-2">Personal Health Command Center</h2>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="voiceMasterTrigger" onclick="toggleVoiceListening()" class="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold px-4 py-2 rounded-xl transition-all shadow-sm" title="Enable Microphone Integration">
+                        <i id="voiceMicIcon" class="fa-solid fa-microphone text-emerald-500"></i> <span id="voiceBtnLabel">Voice Commands Off</span>
+                    </button>
+                    <button onclick="openQRModal()" class="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition-all">
+                        <i class="fa-solid fa-qrcode"></i> Scan Emergency Medical QR Card
+                    </button>
+                    <button onclick="triggerGlobalSOS()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md shadow-red-600/10 tracking-wide transition-all">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i> EMERGENCY SOS
+                    </button>
+                </div>
+            </header>
+
+            <div class="p-8 space-y-8 flex-1" id="viewContainer">
+                
+                <div id="patientView" class="space-y-6 dashboard-view">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm card-element">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider block">Health Score</span>
+                                <div class="text-2xl font-bold text-emerald-600 tracking-tight flex items-baseline gap-1">88<span class="text-xs text-slate-400 font-normal">/100</span></div>
+                                <span class="text-[11px] text-emerald-500 font-medium"><i class="fa-solid fa-arrow-up mr-0.5"></i> Optimal Performance</span>
+                            </div>
+                            <div class="h-12 w-12 bg-emerald-50 text-emerald-500 rounded-xl flex items-center justify-center text-lg font-bold"><i class="fa-solid fa-gauge-high"></i></div>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm card-element">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider block">Heart Rate</span>
+                                <div class="text-2xl font-bold text-slate-900 tracking-tight font-mono" id="patientHeartRateText">76 <span class="text-xs text-slate-400 font-sans font-normal">BPM</span></div>
+                                <span class="text-[11px] text-slate-400">Real-time Telemetry Data</span>
+                            </div>
+                            <div class="h-12 w-12 bg-rose-50 text-rose-500 rounded-xl flex items-center justify-center text-lg font-bold animate-pulse"><i class="fa-solid fa-heart pulse"></i></div>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm card-element">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider block">Blood Oxygen</span>
+                                <div class="text-2xl font-bold text-slate-900 tracking-tight font-mono" id="patientSpo2Text">98%</div>
+                                <span class="text-[11px] text-slate-400">Continuous Smart Stream</span>
+                            </div>
+                            <div class="h-12 w-12 bg-sky-50 text-sky-500 rounded-xl flex items-center justify-center text-lg font-bold"><i class="fa-solid fa-wind"></i></div>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm card-element">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider block">Reminders Today</span>
+                                <div class="text-2xl font-bold text-amber-600 tracking-tight">1 Remaining</div>
+                                <span class="text-[11px] text-amber-600 font-medium">Next: Medication 2:00 PM</span>
+                            </div>
+                            <div class="h-12 w-12 bg-amber-50 text-amber-500 rounded-xl flex items-center justify-center text-lg font-bold"><i class="fa-solid fa-clock shadow-inner"></i></div>
+                        </div>
+                    </div>
+
+                    <div id="ambulanceTrackingWidget" class="hidden bg-white border-2 border-red-200 p-6 rounded-2xl shadow-md card-element space-y-4 transition-all duration-500">
+                        <div class="flex flex-wrap justify-between items-center border-b border-slate-100 pb-3 gap-2">
+                            <div class="flex items-center gap-3">
+                                <div class="bg-red-100 text-red-600 p-2.5 rounded-xl animate-bounce">
+                                    <i class="fa-solid fa-truck-medical text-lg"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 tracking-tight text-sm">Emergency Trauma Response Unit Dispatched</h3>
+                                    <p class="text-xs text-slate-400">Asset: <span class="font-mono font-bold text-slate-700">KA-03-AM-1122</span> • Driver: Manjunath K.</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="bg-red-50 text-red-600 border border-red-200 text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider animate-pulse">En Route (Priority 1)</span>
+                                <p class="text-[11px] text-slate-500 mt-1">Live ETA: <span id="ambulanceEtaTimer" class="font-bold text-red-600 font-mono">9 mins</span></p>
+                            </div>
+                        </div>
+                        <div class="w-full bg-slate-950 h-32 rounded-xl relative overflow-hidden border border-slate-800 flex items-center">
+                            <div class="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:24px_24px]"></div>
+                            <div class="w-5/6 mx-auto h-1 bg-slate-800 rounded relative">
+                                <div id="transitProgressBar" class="h-full bg-gradient-to-r from-red-500 to-emerald-500 transition-all duration-1000" style="width: 25%"></div>
+                                <div class="absolute -right-2 -top-2.5 h-6 w-6 bg-emerald-500/20 border border-emerald-500 rounded-full flex items-center justify-center text-[10px] text-emerald-400 font-bold" title="Hospital Location Base">
+                                    <i class="fa-solid fa-hospital"></i>
+                                </div>
+                                <div id="ambulanceMapPointer" class="absolute -top-2 h-5 w-5 bg-red-600 border border-white rounded-full flex items-center justify-center shadow-lg transition-all duration-1000" style="left: 25%">
+                                    <span class="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping"></span>
+                                    <i class="fa-solid fa-truck-medical text-[9px] text-white"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm lg:col-span-2 card-element flex flex-col justify-between">
+                            <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
+                                <h3 class="font-bold text-slate-900 tracking-tight flex items-center gap-2"><i class="fa-solid fa-chart-line text-emerald-500"></i> Smart Vital Metrics Engine Logs</h3>
+                                <span class="text-[11px] bg-slate-100 px-2 py-0.5 rounded font-mono font-medium">Live Feed</span>
+                            </div>
+                            <div class="h-64 relative">
+                                <canvas id="patientVitalsChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm card-element flex flex-col justify-between">
+                            <div class="border-b border-slate-100 pb-4 mb-4">
+                                <h3 class="font-bold text-slate-900 tracking-tight flex items-center gap-2"><i class="fa-solid fa-file-medical text-blue-500"></i> AI Diagnostic Report Analyzer</h3>
+                                <p class="text-xs text-slate-400 mt-1">Upload health diagnostic prints to process clinical trends instantly via AI loops.</p>
+                            </div>
+                            <div class="space-y-4">
+                                <div onclick="document.getElementById('hiddenFileInput').click()" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center hover:bg-slate-50/50 hover:border-blue-400 transition-all cursor-pointer bg-slate-50/30" id="dropzoneContainer">
+                                    <input type="file" id="hiddenFileInput" class="hidden" accept=".pdf,.jpg,.jpeg,.png" onchange="handleFileSelection(this)">
+                                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-slate-400 mb-2" id="uploadIcon"></i>
+                                    <p class="text-xs font-semibold text-slate-600" id="uploadMainText">Click to upload health files (PDF, JPG)</p>
+                                    <p class="text-[10px] text-slate-400 mt-1" id="uploadSubText">Maximum file size: 5MB</p>
+                                </div>
+                                <button onclick="executeAIReportAnalysis()" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 rounded-xl transition-all shadow-sm">
+                                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Trigger Sample Report AI Run
+                                </button>
+                                <div id="aiAnalysisOutput" class="hidden bg-slate-950 rounded-xl p-4 border border-slate-800 font-mono text-xs text-slate-300 space-y-2">
+                                    <p class="text-emerald-400 font-bold"><i class="fa-solid fa-circle-nodes mr-1"></i> [AI Engine Report Output Assessment]:</p>
+                                    <p id="aiReportFileName" class="text-slate-400 text-[10px] border-b border-slate-800 pb-1 italic"></p>
+                                    <p class="text-rose-400 font-bold">• High-Risk Flag: HbA1c is 7.2% (Abnormal Threshold Critical)</p>
+                                    <p class="text-slate-400 leading-relaxed text-[11px]"><strong class="text-slate-200">Plain Language Translation:</strong> Your blood sugar average over 3 months is high, indicating type-2 diabetic variance.</p>
+                                    <p class="text-blue-400 leading-relaxed text-[11px]"><strong class="text-slate-200">Action Plan:</strong> Limit processed carbohydrate intake; schedule an endocrinology consultation pathway.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="doctorView" class="hidden space-y-6 dashboard-view">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm card-element">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider block">Assigned Recovery Patients</span>
+                                <div class="text-2xl font-bold text-slate-900 tracking-tight">18 Total</div>
+                            </div>
+                            <div class="h-12 w-12 bg-blue-50 text-blue-500 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-hospital-user"></i></div>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm card-element">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider block">Critical Active Triage Alerts</span>
+                                <div class="text-2xl font-bold text-red-600 tracking-tight animate-pulse" id="doctorCriticalAlertCount">0 Triage Alerts</div>
+                            </div>
+                            <div class="h-12 w-12 bg-red-50 text-red-500 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-bell"></i></div>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl flex items-center justify-between shadow-sm card-element">
+                            <div class="space-y-1">
+                                <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider block">Consultations Scheduled Today</span>
+                                <div class="text-2xl font-bold text-emerald-600 tracking-tight">4 Appointments</div>
+                            </div>
+                            <div class="h-12 w-12 bg-emerald-50 text-emerald-500 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-calendar-check"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden card-element">
+                        <div class="p-6 border-b border-slate-100 flex flex-wrap justify-between items-center gap-4">
+                            <div>
+                                <h3 class="font-bold text-slate-900 tracking-tight">Remote Post-Discharge Telemetry Management Suite</h3>
+                                <p class="text-xs text-slate-400 mt-0.5">Live vital tracking and predictive health alerts for outpatients</p>
+                            </div>
+                            <span class="text-xs bg-slate-100 text-slate-600 font-medium px-3 py-1 rounded-lg border border-slate-200">Active Location Filter: Bengaluru Region</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200/60 uppercase text-[10px] tracking-wider">
+                                        <th class="p-4">Patient Profile Target</th>
+                                        <th class="p-4">Assigned Pathway / Surgery Condition</th>
+                                        <th class="p-4">Heart Rate</th>
+                                        <th class="p-4">SpO2 Level</th>
+                                        <th class="p-4">Automated Clinical Triage Tier</th>
+                                        <th class="p-4 text-right">EHR Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr class="hover:bg-slate-50/60 transition-colors">
+                                        <td class="p-4">
+                                            <div class="flex items-center gap-3">
+                                                <div class="h-8 w-8 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-[11px]">RS</div>
+                                                <div>
+                                                    <p class="font-bold text-slate-900">Rahul Sharma</p>
+                                                    <p class="text-[10px] text-slate-400">ID: PT-4091 • Age 19</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="p-4 font-medium text-slate-600">Post-Op Recovery (Cardiology)</td>
+                                        <td class="p-4 font-mono font-bold text-slate-700" id="doctorTableHeartRate">76 BPM</td>
+                                        <td class="p-4 font-mono font-bold text-slate-700" id="doctorTableSpo2">98%</td>
+                                        <td class="p-4">
+                                            <span id="doctorTableTriageBadge" class="bg-emerald-50 text-emerald-600 border border-emerald-200 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider text-[10px]">Stable (EWS Low)</span>
+                                        </td>
+                                        <td class="p-4 text-right">
+                                            <button onclick="switchRoleDashboard('ai-engine')" class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-600 text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all">Review Reports Engine</button>
+                                        </td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-50/60 transition-colors">
+                                        <td class="p-4">
+                                            <div class="flex items-center gap-3">
+                                                <div class="h-8 w-8 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-[11px]">AM</div>
+                                                <div>
+                                                    <p class="font-bold text-slate-900">Ananya Murthy</p>
+                                                    <p class="text-[10px] text-slate-400">ID: PT-2984 • Age 68</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="p-4 font-medium text-slate-600">Type-2 Diabetic Variance Management</td>
+                                        <td class="p-4 font-mono font-bold text-slate-700">82 BPM</td>
+                                        <td class="p-4 font-mono font-bold text-slate-700">96%</td>
+                                        <td class="p-4"><span class="bg-emerald-50 text-emerald-600 border border-emerald-200 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider text-[10px]">Stable</span></td>
+                                        <td class="p-4 text-right">
+                                            <button class="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-600 text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all">Review Reports Engine</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="caregiverView" class="hidden space-y-6 dashboard-view">
+                    <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 rounded-2xl shadow-sm flex flex-wrap justify-between items-center gap-4">
+                        <div class="space-y-1">
+                            <h3 class="text-lg font-bold tracking-tight">Caregiver Ecosystem Link Connected</h3>
+                            <p class="text-xs text-blue-100">You are monitoring the recovery parameters of your family member: <strong>Rahul Sharma</strong></p>
+                        </div>
+                        <span class="bg-white/20 px-3 py-1 rounded-full text-xs font-mono font-medium border border-white/10">Remote Guardian Access On</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm card-element flex flex-col justify-between">
+                            <div class="border-b border-slate-100 pb-3 mb-4">
+                                <h4 class="font-bold text-slate-900 tracking-tight flex items-center gap-2"><i class="fa-solid fa-prescription-bottle-medical text-indigo-500"></i> Medication Compliance Track</h4>
+                                <p class="text-xs text-slate-400 mt-0.5">Real-time logging of recovery compliance patterns</p>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
+                                    <div class="flex items-center gap-3">
+                                        <i class="fa-solid fa-circle-check text-emerald-500 text-base"></i>
+                                        <div>
+                                            <p class="text-xs font-bold text-slate-900">Tab. Clopidogrel 75mg (Blood Thinner)</p>
+                                            <p class="text-[10px] text-slate-400">Scheduled: 09:00 AM</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-[10px] bg-emerald-50 text-emerald-600 font-bold px-2 py-0.5 rounded-md uppercase">Taken On Time</span>
+                                </div>
+                                <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
+                                    <div class="flex items-center gap-3">
+                                        <i class="fa-solid fa-circle-check text-emerald-500 text-base"></i>
+                                        <div>
+                                            <p class="text-xs font-bold text-slate-900">Tab. Atorvastatin 20mg (Cholesterol)</p>
+                                            <p class="text-[10px] text-slate-400">Scheduled: 09:00 AM</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-[10px] bg-emerald-50 text-emerald-600 font-bold px-2 py-0.5 rounded-md uppercase">Taken On Time</span>
+                                </div>
+                                <div class="flex items-center justify-between p-3 bg-white rounded-xl border-2 border-dashed border-slate-200">
+                                    <div class="flex items-center gap-3">
+                                        <i class="fa-solid fa-clock text-amber-500 text-base animate-pulse"></i>
+                                        <div>
+                                            <p class="text-xs font-bold text-slate-500">Multi-Vitamin Complex Supplement</p>
+                                            <p class="text-[10px] text-slate-400">Scheduled: 02:00 PM</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-[10px] bg-amber-50 text-amber-600 font-bold px-2 py-0.5 rounded-md uppercase">Pending Verification</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm card-element flex flex-col justify-between">
+                            <div class="border-b border-slate-100 pb-3 mb-4">
+                                <h4 class="font-bold text-slate-900 tracking-tight flex items-center gap-2"><i class="fa-solid fa-rss text-sky-500"></i> Live Health Event Stream Logs</h4>
+                                <p class="text-xs text-slate-400 mt-0.5">Automated tracking engine feed updates</p>
+                            </div>
+                            <div class="space-y-3 font-mono text-[11px] text-slate-600" id="caregiverEventLog">
+                                <div class="p-2.5 bg-slate-50 border border-slate-150 rounded-lg flex justify-between">
+                                    <span class="text-slate-400">10:45 AM</span>
+                                    <span class="font-semibold text-slate-700">Daily health check-in completed successfully</span>
+                                    <span class="text-emerald-500 font-bold">PASS</span>
+                                </div>
+                                <div class="p-2.5 bg-slate-50 border border-slate-150 rounded-lg flex justify-between">
+                                    <span class="text-slate-400">09:15 AM</span>
+                                    <span class="font-semibold text-slate-700">Morning vital metrics sync parameters approved</span>
+                                    <span class="text-emerald-500 font-bold">SYNC</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="elderlyView" class="hidden space-y-8 dashboard-view">
+                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl text-xs text-amber-800 leading-relaxed">
+                        💡 <strong>Hackathon UI/UX Pitch Execution:</strong> This layout showcases our app's accessibility transformation engine. It simplifies complexity into high-contrast text, oversized clickable actionable zones, voice assistance shortcuts, and automatic fall detection simulations.
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <button onclick="alert('Voice Engine Output Simulation: Medication confirmation parsed. Logging compliance metadata.')" class="bg-white border-4 border-emerald-500 hover:bg-emerald-50/40 p-8 rounded-3xl shadow-md text-left transition-all active:scale-[0.99] flex items-center justify-between group card-element">
+                            <div class="space-y-2">
+                                <h3 class="text-2xl font-black text-slate-900 tracking-tight">💊 Confirm Medication Taken</h3>
+                                <p class="text-base text-slate-500 font-medium">Click this big button to let your doctor know you took your morning pills.</p>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-2xl text-emerald-500 group-hover:translate-x-2 transition-transform"></i>
+                        </button>
+
+                        <button onclick="triggerGlobalSOS()" class="bg-white border-4 border-red-500 hover:bg-red-50/40 p-8 rounded-3xl shadow-md text-left transition-all active:scale-[0.99] flex items-center justify-between group card-element">
+                            <div class="space-y-2">
+                                <h3 class="text-2xl font-black text-red-600 tracking-tight">🚨 Emergency Call Assistance</h3>
+                                <p class="text-base text-slate-500 font-medium">Instantly notify hospital emergency teams and your family members immediately.</p>
+                            </div>
+                            <i class="fa-solid fa-phone text-2xl text-red-500 animate-bounce"></i>
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 flex flex-wrap justify-between items-center gap-6">
+                        <div class="space-y-1 max-w-xl">
+                            <h4 class="text-base font-bold text-emerald-400">Simulate Hardware Fall-Detection Trigger Workflow</h4>
+                            <p class="text-xs text-slate-300">Click the action loop trigger to show judges how the system leverages automated alerting when structural patient sensors capture velocity crashes.</p>
+                        </div>
+                        <button onclick="triggerGlobalSOS()" class="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-bold text-xs px-5 py-3 rounded-xl shadow-lg transition-all">
+                            ⚡ Run Anomaly Fall Simulation Script
+                        </button>
+                    </div>
+                </div>
+
+                <div id="adminView" class="hidden space-y-6 dashboard-view">
+                    <div class="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm card-element space-y-6">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="font-bold text-slate-900 tracking-tight flex items-center gap-2 text-base">
+                                    <i class="fa-solid fa-chart-bar text-indigo-600"></i> Central Operations Live Analytics Dashboard
+                                </h3>
+                                <p class="text-xs text-slate-400 mt-0.5">Global stream processing throughput and network medical event matrix</p>
+                            </div>
+                            <span class="bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-mono font-bold px-3 py-1 rounded-full uppercase tracking-wider animate-pulse">
+                                Live Ingestion Engine Active
+                            </span>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase">HL7/FHIR Ingest Stream</p>
+                                <p id="analyticsThruput" class="text-lg font-mono font-bold text-slate-800 mt-1">2,841 req/sec</p>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase">Fleet GPS API Call Delay</p>
+                                <p id="analyticsLatency" class="text-lg font-mono font-bold text-emerald-600 mt-1">14ms</p>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase">Active SOS Listeners</p>
+                                <p class="text-lg font-mono font-bold text-indigo-600 mt-1">1,024 Nodes</p>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase">AI Processing Utilization</p>
+                                <p id="analyticsCpu" class="text-lg font-mono font-bold text-amber-600 mt-1">42.8%</p>
+                            </div>
+                        </div>
+
+                        <div class="h-64 relative w-full pt-2">
+                            <canvas id="adminSystemAnalyticsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm card-element lg:col-span-1 flex flex-col justify-between">
+                            <div class="border-b border-slate-100 pb-3 mb-4">
+                                <h4 class="font-bold text-slate-900 tracking-tight text-sm flex items-center gap-2"><i class="fa-solid fa-chart-pie text-emerald-500"></i> Ambulance Fleet Allocation</h4>
+                                <p class="text-[11px] text-slate-400">Real-time breakdown of emergency vehicle states</p>
+                            </div>
+                            <div class="space-y-2.5 text-xs font-semibold">
+                                <div class="flex justify-between items-center p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                                    <span class="text-slate-600"><i class="fa-solid fa-circle text-emerald-500 text-[9px] mr-1.5"></i> Standby (Available)</span>
+                                    <span class="font-mono bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded">8 Units</span>
+                                </div>
+                                <div class="flex justify-between items-center p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                                    <span class="text-slate-600"><i class="fa-solid fa-circle text-red-500 text-[9px] mr-1.5"></i> Emergency Response Deploy</span>
+                                    <span class="font-mono bg-red-50 text-red-600 px-2 py-0.5 rounded" id="adminActiveDispatchesCount">1 Unit Active</span>
+                                </div>
+                                <div class="flex justify-between items-center p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                                    <span class="text-slate-600"><i class="fa-solid fa-circle text-amber-500 text-[9px] mr-1.5"></i> Out of Service</span>
+                                    <span class="font-mono bg-amber-50 text-amber-600 px-2 py-0.5 rounded">2 Units</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm card-element lg:col-span-2 flex flex-col justify-between">
+                            <div class="border-b border-slate-100 pb-3 mb-3">
+                                <h4 class="font-bold text-slate-900 tracking-tight text-sm flex items-center gap-2"><i class="fa-solid fa-route text-indigo-500"></i> Operational Network Telemetry Center</h4>
+                                <p class="text-[11px] text-slate-400">Live coordinates tracking of all emergency responses</p>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-[11px] border-collapse font-mono">
+                                    <thead>
+                                        <tr class="text-slate-400 border-b border-slate-100 pb-1 text-[10px] uppercase font-bold tracking-wider">
+                                            <th class="pb-1">Unit ID</th>
+                                            <th class="pb-1">Incident Assignment</th>
+                                            <th class="pb-1">Telemetry Coordinates</th>
+                                            <th class="pb-1 text-right">EHR Target Route</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 font-medium">
+                                        <tr class="text-slate-700">
+                                            <td class="py-2 text-red-600 font-bold"><i class="fa-solid fa-truck-lightning mr-1"></i> AMB-1122</td>
+                                            <td class="py-2">SOS // Rahul Sharma (PT-4091)</td>
+                                            <td class="py-2 text-slate-500" id="adminTableCoordinates">12.9716° N, 77.5946° E</td>
+                                            <td class="py-2 text-right text-indigo-600"><span id="adminTableProgressText">25% Completed</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden card-element">
+                        <div class="p-5 border-b border-slate-100 font-bold text-slate-900 tracking-tight">
+                            Ecosystem Core Node Security System Log
+                        </div>
+                        <div class="p-4 font-mono text-xs space-y-2 bg-slate-950 text-slate-300 custom-scrollbar max-h-64 overflow-y-auto" id="adminSystemLogs">
+                            <p class="text-slate-500">[2026-06-02 11:00:02] INITIALIZING MICROSERVICES PLATFORM INTEROPERABILITY ARCHITECTURE ROUTER...</p>
+                            <p class="text-emerald-400">[2026-06-02 11:00:03] SUCCESS: Connected to secure database engine server pool.</p>
+                            <p class="text-sky-400">[2026-06-02 11:00:05] DATA RECONCILIATION LOOP: Loaded active FHIR resources schemas templates.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="aiEngineView" class="hidden space-y-6 dashboard-view">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm card-element flex flex-col justify-between">
+                            <div class="border-b border-slate-100 pb-3 mb-4">
+                                <h3 class="font-bold text-slate-900 tracking-tight flex items-center gap-2"><i class="fa-solid fa-robot text-blue-500"></i> AI Smart Symptom Checker Diagnostic Terminal</h3>
+                                <p class="text-xs text-slate-400 mt-0.5">Natural language pattern matching engine loop</p>
+                            </div>
+                            <div class="space-y-4">
+                                <div class="space-y-2">
+                                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider block">Input Patient Self-Report Symptom Narrative</label>
+                                    <textarea id="aiSymptomInput" class="w-full border border-slate-200 rounded-xl p-3 text-xs focus:outline-none focus:border-blue-500 bg-slate-50" rows="3">I am feeling sudden lightheadedness accompanied by a fast throbbing heartbeat pattern after my morning light walk routines.</textarea>
+                                </div>
+                                <button onclick="runAISymptomAssessment()" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 rounded-xl transition-all shadow-sm">
+                                    Compile Clinical Predictive Assessment Model
+                                </button>
+                                <div id="aiSymptomResult" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-4 text-xs text-blue-900 leading-relaxed space-y-2">
+                                    <p class="font-bold text-blue-900"><i class="fa-solid fa-microchip mr-1"></i> Symptom Parsing Evaluation Vector Engine Matrix:</p>
+                                    <p>• <strong>Primary Risk Probability Factor:</strong> Tachycardia / Orthostatic hypotension variance (74% match rating model threshold values)</p>
+                                    <p>• <strong>Automated Advice Vector Response:</strong> Sit down immediately. Hydrate with electrolyte-balanced water matrix. The platform has automatically synchronized these data points onto your Doctor's review feed pipeline profile logs.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm card-element flex flex-col justify-between">
+                            <div class="border-b border-slate-100 pb-3 mb-4">
+                                <h3 class="font-bold text-slate-900 tracking-tight flex items-center gap-2"><i class="fa-solid fa-shield-virus text-emerald-500"></i> Predictive Chronic Disease Vulnerability Index</h3>
+                                <p class="text-xs text-slate-400 mt-0.5">Long-term lifestyle and genetic trend analyzer framework logs</p>
+                            </div>
+                            <div class="space-y-4">
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between font-medium text-slate-600 mb-1">
+                                        <span>Cardiovascular Risk Factor Index Score</span>
+                                        <span class="font-bold text-amber-600 font-mono">Moderate (28%)</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                        <div class="bg-amber-500 h-full rounded-full" style="width: 28%"></div>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between font-medium text-slate-600 mb-1">
+                                        <span>Metabolic/Diabetes Syndrome Development Trend Matrix</span>
+                                        <span class="font-bold text-red-600 font-mono">High Risk Elevation (64%)</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                        <div class="bg-red-500 h-full rounded-full" style="width: 64%"></div>
+                                    </div>
+                                </div>
+                                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-500 leading-relaxed">
+                                    ℹ️ <strong>System Notification Core Execution:</strong> These risk scoring arrays are calculated based on uploaded EHR laboratory reports matched with real-time biometric tracking variations over 30 days.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <div id="qrModalOverlay" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[150] flex items-center justify-center p-4" onclick="closeQRModal()">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full border border-slate-200 text-center space-y-4 shadow-2xl relative" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-900 tracking-tight text-sm uppercase tracking-wider text-slate-400">Emergency Medical QR Access</h3>
+                <button onclick="closeQRModal()" class="text-slate-400 hover:text-slate-600 text-base"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl inline-block mx-auto shadow-inner">
+                <div class="w-48 h-48 bg-slate-900 rounded-xl flex flex-col items-center justify-center text-white relative p-2 font-mono text-[9px] tracking-widest leading-none select-none">
+                    <div class="grid grid-cols-4 gap-2 w-full h-full opacity-90 p-2">
+                        <div class="bg-white rounded-sm border-4 border-slate-900"></div><div class="bg-white rounded-sm"></div><div class="bg-slate-900"></div><div class="bg-white rounded-sm border-4 border-slate-900"></div>
+                        <div class="bg-slate-900"></div><div class="bg-white rounded-sm"></div><div class="bg-white rounded-sm"></div><div class="bg-slate-900"></div>
+                        <div class="bg-white rounded-sm"></div><div class="bg-slate-900"></div><div class="bg-white rounded-sm"></div><div class="bg-white rounded-sm"></div>
+                        <div class="bg-white rounded-sm border-4 border-slate-900"></div><div class="bg-slate-900"></div><div class="bg-white rounded-sm"></div><div class="bg-white rounded-sm border-4 border-slate-900"></div>
+                    </div>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <div class="bg-white text-red-600 p-2 rounded-lg border-2 border-slate-900 font-sans font-bold text-xs shadow-md"><i class="fa-solid fa-heart-pulse"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="space-y-1 text-slate-600">
+                <p class="font-bold text-base text-slate-900">Rahul Sharma (PT-4091)</p>
+                <p class="text-xs font-semibold text-red-600 uppercase tracking-wider bg-red-50 py-0.5 rounded-full border border-red-100">Blood Type: O Positive</p>
+                <p class="text-[11px] text-slate-400 pt-1 leading-relaxed">Paramedics scan this code directly off phone screens or lockscreens to fetch allergies, chronic records pathways, and next-of-kin emergency contacts instantly.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let telemetryUpdateTimer = null;
+        let vitalChartInstance = null;
+        let adminAnalyticsChartInstance = null;
+        let systemIsDarkMode = false;
+        
+        let ambulanceTransitProgressValue = 25;
+        let ambulanceEtaCountdownValue = 9;
+        let ambulanceSimulationClockTimer = null;
+        let trackingActiveFileObject = null;
+
+        // Voice Command State Variables
+        let voiceRecognitionInstance = null;
+        let voiceIsCurrentlyListening = false;
+
+        const roleNavigationMap = {
+            patient: [
+                { icon: 'fa-gauge-high', label: 'Ecosystem Summary Dashboard' },
+                { icon: 'fa-ambulance', label: 'Track Dispatched Ambulance' },
+                { icon: 'fa-file-medical', label: 'Electronic Health Records (EHR)' },
+                { icon: 'fa-clock', label: 'Medication Reminders' },
+                { icon: 'fa-robot', label: 'AI Symptom Checker' }
+            ],
+            doctor: [
+                { icon: 'fa-hospital-user', label: 'Outpatient Telemetry Hub' },
+                { icon: 'fa-folder-open', label: 'EHR Medical Records Intake' },
+                { icon: 'fa-prescription-bottle', label: 'Digital Prescriptions Desk' }
+            ],
+            caregiver: [
+                { icon: 'fa-house-medical', label: 'Family Vital Track Dashboard' },
+                { icon: 'fa-ambulance', label: 'Track Patient Ambulance' },
+                { icon: 'fa-clipboard-check', label: 'Medication Compliance Audit' }
+            ],
+            elderly: [
+                { icon: 'fa-circle-chevron-right', label: 'Oversized Button Navigation Grid' },
+                { icon: 'fa-microphone', label: 'Voice Assistance Simulation Engine' }
+            ],
+            admin: [
+                { icon: 'fa-sliders', label: 'System Operations Control Desk' },
+                { icon: 'fa-truck-medical', label: 'Ambulance Fleet Telematics' },
+                { icon: 'fa-users-gear', label: 'Identity / Access Level Security' },
+                { icon: 'fa-server', label: 'Interoperability FHIR Endpoints' }
+            ],
+            'ai-engine': [
+                { icon: 'fa-brain', label: 'AI Diagnostic Pipeline Center' },
+                { icon: 'fa-dna', label: 'Predictive Chronic Illness Forecasting' }
+            ]
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            switchRoleDashboard('patient');
+            initializeTelemetryChart();
+            initializeAdminAnalyticsChart();
+            startLiveBiometricStreamingSimulator();
+            initializeVoiceRecognitionEngine();
+        });
+
+        // NEW: Handles picking real local files and shifting UI drops states 
+        function handleFileSelection(inputNode) {
+            if (inputNode.files && inputNode.files[0]) {
+                trackingActiveFileObject = inputNode.files[0];
+                
+                // Transform Dropzone visual state parameters dynamically
+                document.getElementById('uploadIcon').className = "fa-solid fa-file-circle-check text-2xl text-emerald-500 mb-2";
+                document.getElementById('uploadMainText').innerText = trackingActiveFileObject.name;
+                document.getElementById('uploadMainText').className = "text-xs font-bold text-emerald-600 font-mono truncate px-4";
+                document.getElementById('uploadSubText').innerText = `Size: ${(trackingActiveFileObject.size / 1024 / 1024).toFixed(2)} MB • File Linked`;
+                document.getElementById('dropzoneContainer').className = "border-2 border-dashed border-emerald-400 rounded-xl p-5 text-center bg-emerald-50/10 transition-all cursor-pointer";
+                
+                logAdminSystemActivity(`EHR_SYSTEM // LOCAL DATA ATTACHED PIPELINE TARGET: "${trackingActiveFileObject.name}"`);
+            }
+        }
+
+        function switchRoleDashboard(targetRoleKey) {
+            document.getElementById('roleSelector').value = targetRoleKey;
+            document.querySelectorAll('.dashboard-view').forEach(viewBlock => viewBlock.classList.add('hidden'));
+            document.getElementById(`${targetRoleKey}View`).classList.remove('hidden');
+
+            const headerPersonaLabel = document.getElementById('headerPersonaLabel');
+            const headerTitle = document.getElementById('headerTitle');
+
+            const formattedLabels = {
+                patient: { badge: '👤 Patient Module View', title: 'Personal Health Command Center' },
+                doctor: { badge: '🩺 Clinician Operational View', title: 'Medical Provider Command Console' },
+                caregiver: { badge: '🏡 Remote Guardian View', title: 'Caregiver Tracking Hub Overview' },
+                elderly: { badge: '👴 Senior Accessibility View', title: 'Simplified Assisted Living Workspace' },
+                admin: { badge: '⚙️ Root System Operations', title: 'Ecosystem Core Infrastructure Terminal' },
+                'ai-engine': { badge: '🧠 Core Artificial Intelligence System', title: 'Clinical Diagnostics Modeling Framework' }
+            };
+
+            headerPersonaLabel.innerText = formattedLabels[targetRoleKey].badge;
+            headerTitle.innerText = formattedLabels[targetRoleKey].title;
+
+            const navigationLinksContainer = document.getElementById('dynamicNavLinks');
+            navigationLinksContainer.innerHTML = '';
+
+            roleNavigationMap[targetRoleKey].forEach((navConfig, loopIndex) => {
+                const navLinkAnchor = document.createElement('a');
+                navLinkAnchor.href = '#';
+                navLinkAnchor.className = `flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all ${loopIndex === 0 ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/10' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`;
+                navLinkAnchor.innerHTML = `<i class="fa-solid ${navConfig.icon} text-sm"></i> <span>${navConfig.label}</span>`;
+                navigationLinksContainer.appendChild(navLinkAnchor);
+            });
+        }
+
+        function initializeTelemetryChart() {
+            const contextCanvasElement = document.getElementById('patientVitalsChart').getContext('2d');
+            vitalChartInstance = new Chart(contextCanvasElement, {
+                type: 'line',
+                data: {
+                    labels: ['10:00 AM', '10:10 AM', '10:20 AM', '10:30 AM', '10:40 AM', '10:50 AM'],
+                    datasets: [
+                        {
+                            label: 'Heart Rate (BPM)',
+                            data: [72, 75, 74, 78, 76, 75],
+                            borderColor: '#f43f5e',
+                            backgroundColor: 'rgba(244, 63, 94, 0.05)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'SpO2 Saturation (%)',
+                            data: [98, 99, 98, 98, 97, 98],
+                            borderColor: '#0ea5e9',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            borderDash: [5, 5]
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: true, labels: { font: { size: 11, weight: 'bold' } } } },
+                    scales: {
+                        y: { min: 60, max: 110, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function initializeAdminAnalyticsChart() {
+            const adminCanvas = document.getElementById('adminSystemAnalyticsChart').getContext('2d');
+            adminAnalyticsChartInstance = new Chart(adminCanvas, {
+                type: 'bar',
+                data: {
+                    labels: ['11:10 AM', '11:11 AM', '11:12 AM', '11:13 AM', '11:14 AM', '11:15 AM'],
+                    datasets: [
+                        {
+                            label: 'FHIR Message Ingestion Pipeline Volume',
+                            data: [2400, 2550, 2390, 2710, 2841, 2900],
+                            backgroundColor: '#4f46e5',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'System API Server Resources Load (x10)',
+                            type: 'line',
+                            data: [380, 410, 395, 440, 428, 450],
+                            borderColor: '#f59e0b',
+                            borderWidth: 2,
+                            tension: 0.2,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } },
+                    scales: {
+                        y: { min: 0, max: 3500, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function startLiveBiometricStreamingSimulator() {
+            telemetryUpdateTimer = setInterval(() => {
+                // Generate Patient Vitals Sim
+                const syntheticHeartRateValue = Math.floor(Math.random() * 6) + 72;
+                const syntheticSpo2Value = Math.floor(Math.random() * 2) + 97;
+
+                document.getElementById('patientHeartRateText').innerHTML = `${syntheticHeartRateValue} <span class="text-xs text-slate-400 font-sans font-normal">BPM</span>`;
+                document.getElementById('patientSpo2Text').innerText = `${syntheticSpo2Value}%`;
+
+                document.getElementById('doctorTableHeartRate').innerText = `${syntheticHeartRateValue} BPM`;
+                document.getElementById('doctorTableSpo2').innerText = `${syntheticSpo2Value}%`;
+
+                if (vitalChartInstance) {
+                    let heartRateDataset = vitalChartInstance.data.datasets[0].data;
+                    heartRateDataset.shift();
+                    heartRateDataset.push(syntheticHeartRateValue);
+                    vitalChartInstance.update('none');
+                }
+
+                // Generate Advanced Admin Analytics Sim
+                const newThruput = Math.floor(Math.random() * 400) + 2600;
+                const newLatency = Math.floor(Math.random() * 5) + 11;
+                const newCpu = (35 + (Math.random() * 15)).toFixed(1);
+
+                document.getElementById('analyticsThruput').innerText = `${newThruput.toLocaleString()} req/sec`;
+                document.getElementById('analyticsLatency').innerText = `${newLatency}ms`;
+                document.getElementById('analyticsCpu').innerText = `${newCpu}%`;
+
+                if (adminAnalyticsChartInstance) {
+                    // Update Ingestion Bar Stream
+                    let thruputData = adminAnalyticsChartInstance.data.datasets[0].data;
+                    thruputData.shift();
+                    thruputData.push(newThruput);
+
+                    // Update Resource Line Stream
+                    let cpuData = adminAnalyticsChartInstance.data.datasets[1].data;
+                    cpuData.shift();
+                    cpuData.push(Math.floor(newCpu * 10));
+
+                    adminAnalyticsChartInstance.update('none');
+                }
+            }, 3000);
+        }
+
+        // ================= SPEECH RECOGNITION INTERFACE LAYER =================
+        function initializeVoiceRecognitionEngine() {
+            const SpeechEngineClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechEngineClass) {
+                document.getElementById('voiceBtnLabel').innerText = "Voice Unsuppported";
+                document.getElementById('voiceMasterTrigger').disabled = true;
+                return;
+            }
+
+            voiceRecognitionInstance = new SpeechEngineClass();
+            voiceRecognitionInstance.continuous = true;
+            voiceRecognitionInstance.interimResults = false;
+            voiceRecognitionInstance.lang = 'en-US';
+
+            voiceRecognitionInstance.onstart = () => {
+                voiceIsCurrentlyListening = true;
+                document.getElementById('voiceStatusBadge').innerText = "Listening";
+                document.getElementById('voiceStatusBadge').className = "text-[9px] bg-red-500 text-white font-mono px-2 py-0.5 rounded animate-pulse";
+                document.getElementById('voiceMasterTrigger').classList.add('mic-active');
+                document.getElementById('voiceBtnLabel').innerText = "Listening...";
+                document.getElementById('voiceMicIcon').className = "fa-solid fa-microphone-lines text-white animate-bounce";
+                document.getElementById('voiceTranscriptContainer').classList.remove('hidden');
+                document.getElementById('voiceTranscriptContainer').innerText = "[Awaiting command...]";
+            };
+
+            voiceRecognitionInstance.onresult = (event) => {
+                const latestResultIndex = event.results.length - 1;
+                const naturalTranscriptText = event.results[latestResultIndex][0].transcript.toLowerCase().trim();
+                
+                document.getElementById('voiceTranscriptContainer').innerText = `"${naturalTranscriptText}"`;
+                executeVoiceIntentMapping(naturalTranscriptText);
+            };
+
+            voiceRecognitionInstance.onerror = (err) => {
+                console.error("Voice Engine Context Intercept Exception: ", err);
+                stopVoiceListeningSequence();
+            };
+
+            voiceRecognitionInstance.onend = () => {
+                if (voiceIsCurrentlyListening) {
+                    voiceRecognitionInstance.start(); // Auto-restart context loop if intentionally active
+                } else {
+                    stopVoiceListeningSequence();
+                }
+            };
+        }
+
+        function toggleVoiceListening() {
+            if (!voiceRecognitionInstance) return;
+            if (!voiceIsCurrentlyListening) {
+                voiceRecognitionInstance.start();
+            } else {
+                voiceIsCurrentlyListening = false;
+                voiceRecognitionInstance.stop();
+                stopVoiceListeningSequence();
+            }
+        }
+
+        function stopVoiceListeningSequence() {
+            voiceIsCurrentlyListening = false;
+            document.getElementById('voiceStatusBadge').innerText = "Idle";
+            document.getElementById('voiceStatusBadge').className = "text-[9px] bg-slate-800 text-slate-400 font-mono px-2 py-0.5 rounded";
+            document.getElementById('voiceMasterTrigger').classList.remove('mic-active');
+            document.getElementById('voiceBtnLabel').innerText = "Voice Commands Off";
+            document.getElementById('voiceMicIcon').className = "fa-solid fa-microphone text-emerald-500";
+            document.getElementById('voiceTranscriptContainer').classList.add('hidden');
+        }
+
+        function executeVoiceIntentMapping(parsedStringText) {
+            logAdminSystemActivity(`VOICE_ENGINE // COMMAND PARSED INTENT: "${parsedStringText}"`);
+
+            // Emergency Call Hooks
+            if (parsedStringText.includes('sos') || parsedStringText.includes('emergency') || parsedStringText.includes('trigger alert')) {
+                triggerGlobalSOS();
+                return;
+            }
+
+            // Theme Controls Hook
+            if (parsedStringText.includes('theme') || parsedStringText.includes('dark mode') || parsedStringText.includes('light mode')) {
+                toggleGlobalTheme();
+                return;
+            }
+
+            // Route Context Intercept Switches
+            if (parsedStringText.includes('patient') || parsedStringText.includes('home')) {
+                switchRoleDashboard('patient');
+            } else if (parsedStringText.includes('doctor') || parsedStringText.includes('clinic')) {
+                switchRoleDashboard('doctor');
+            } else if (parsedStringText.includes('caregiver') || parsedStringText.includes('guardian')) {
+                switchRoleDashboard('caregiver');
+            } else if (parsedStringText.includes('elderly') || parsedStringText.includes('senior')) {
+                switchRoleDashboard('elderly');
+            } else if (parsedStringText.includes('admin') || parsedStringText.includes('console') || parsedStringText.includes('analytics')) {
+                switchRoleDashboard('admin');
+            } else if (parsedStringText.includes('ai') || parsedStringText.includes('intelligence') || parsedStringText.includes('engine')) {
+                switchRoleDashboard('ai-engine');
+            }
+        }
+
+        function executeAIReportAnalysis() {
+            const targetOutputBlock = document.getElementById('aiAnalysisOutput');
+            const targetFileNameDisplay = document.getElementById('aiReportFileName');
+            
+            targetOutputBlock.classList.remove('hidden');
+            
+            if (trackingActiveFileObject) {
+                targetFileNameDisplay.innerText = `Source Asset: ${trackingActiveFileObject.name} (${(trackingActiveFileObject.size / 1024).toFixed(1)} KB)`;
+                logAdminSystemActivity(`AI_ENGINE // RUNNING COMPUTER VISION EXTRACTOR MODEL ON ATTACHED OBJECT: "${trackingActiveFileObject.name}"`);
+            } else {
+                targetFileNameDisplay.innerText = "Source Asset: Default-Demo-Mock-Payload.fhir";
+                logAdminSystemActivity("AI_ENGINE // WARNING: NO ACTIVE ATTACHMENT IDENTIFIED. FALLING BACK TO SYNTHETIC BASELINE EHR MATRICES.");
+            }
+        }
+
+        function runAISymptomAssessment() {
+            document.getElementById('aiSymptomResult').classList.remove('hidden');
+            logAdminSystemActivity("AI_ENGINE // SYMPTOM DIAGNOSTIC VECTOR COMPILATION COMPLETED.");
+        }
+
+        function triggerGlobalSOS() {
+            document.getElementById('globalEmergencyAlert').classList.remove('hidden');
+            document.getElementById('ambulanceTrackingWidget').classList.remove('hidden');
+            document.getElementById('adminActiveDispatchesCount').innerText = "2 Units Active";
+            
+            ambulanceTransitProgressValue = 25;
+            ambulanceEtaCountdownValue = 9;
+            
+            clearInterval(ambulanceSimulationClockTimer);
+
+            ambulanceSimulationClockTimer = setInterval(() => {
+                if (ambulanceTransitProgressValue < 100) {
+                    ambulanceTransitProgressValue += 5;
+                    
+                    const fluctuatingLat = (12.9716 + (Math.random() * 0.002)).toFixed(4);
+                    const fluctuatingLng = (77.5946 + (Math.random() * 0.002)).toFixed(4);
+                    
+                    document.getElementById('transitProgressBar').style.width = `${ambulanceTransitProgressValue}%`;
+                    document.getElementById('ambulanceMapPointer').style.left = `${ambulanceTransitProgressValue}%`;
+                    
+                    document.getElementById('adminTableProgressText').innerText = `${ambulanceTransitProgressValue}% Completed`;
+                    document.getElementById('adminTableCoordinates').innerText = `${fluctuatingLat}° N, ${fluctuatingLng}° E`;
+                    
+                    if (ambulanceTransitProgressValue % 15 === 0 && ambulanceEtaCountdownValue > 1) {
+                        ambulanceEtaCountdownValue--;
+                        document.getElementById('ambulanceEtaTimer').innerText = `${ambulanceEtaCountdownValue} mins`;
+                    }
+                } else {
+                    document.getElementById('ambulanceEtaTimer').innerText = "Arrived at Scene";
+                    document.getElementById('ambulanceEtaTimer').className = "font-bold text-emerald-600 font-mono animate-pulse";
+                    document.getElementById('adminTableProgressText').innerText = "Arrived / Treating";
+                    clearInterval(ambulanceSimulationClockTimer);
+                }
+            }, 2000);
+
+            const alertCountBadge = document.getElementById('doctorCriticalAlertCount');
+            if(alertCountBadge) alertCountBadge.innerText = "🚨 1 CRITICAL TRIGGER ACTIVE";
+            
+            const triageBadge = document.getElementById('doctorTableTriageBadge');
+            if(triageBadge) {
+                triageBadge.innerText = "CRITICAL (EWS HIGH)";
+                triageBadge.className = "bg-red-100 text-red-600 border border-red-200 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider text-[10px] animate-bounce";
+            }
+
+            logAdminSystemActivity("SECURITY_CORE // EMERGENCY SOS PROTOCOLS INITIATED. DISPATCHING AUTONOMOUS FLEET TRAUMA RESPONSE UNITS.");
+            
+            const caregiverLog = document.getElementById('caregiverEventLog');
+            const alertNode = document.createElement('div');
+            alertNode.className = "p-2.5 bg-red-50 border border-red-200 rounded-lg flex justify-between text-red-700 font-bold animate-pulse";
+            alertNode.innerHTML = `<span>${new Date().toLocaleTimeString()}</span> <span>CRITICAL CRASH ALERT: FALL SENSOR ACTIVATED</span> <span>FAIL</span>`;
+            caregiverLog.insertBefore(alertNode, caregiverLog.firstChild);
+        }
+
+        function dismissEmergency() {
+            document.getElementById('globalEmergencyAlert').classList.add('hidden');
+        }
+
+        function openQRModal() { document.getElementById('qrModalOverlay').classList.remove('hidden'); }
+        function closeQRModal() { document.getElementById('qrModalOverlay').classList.add('hidden'); }
+
+        function logAdminSystemActivity(logStatementString) {
+            const loggingContainerElement = document.getElementById('adminSystemLogs');
+            if (loggingContainerElement) {
+                const logParaNode = document.createElement('p');
+                logParaNode.className = "text-rose-400";
+                logParaNode.innerText = `[${new Date().toISOString().replace('T', ' ').substring(0, 19)}] ${logStatementString}`;
+                loggingContainerElement.appendChild(logParaNode);
+                loggingContainerElement.scrollTop = loggingContainerElement.scrollHeight;
+            }
+        }
+
+        function toggleGlobalTheme() {
+            systemIsDarkMode = !systemIsDarkMode;
+            const body = document.getElementById('bodyElement');
+            const header = document.getElementById('workspaceHeader');
+            const cards = document.querySelectorAll('.card-element');
+            const themeIcon = document.getElementById('themeIcon');
+
+            if (systemIsDarkMode) {
+                body.classList.replace('bg-slate-50', 'bg-slate-950');
+                body.classList.replace('text-slate-800', 'text-slate-200');
+                header.classList.replace('bg-white', 'bg-slate-900');
+                header.classList.replace('border-slate-200/80', 'border-slate-800');
+                document.getElementById('headerTitle').classList.replace('text-slate-900', 'text-white');
+                themeIcon.classList.replace('fa-moon', 'fa-sun');
+                cards.forEach(c => {
+                    c.classList.replace('bg-white', 'bg-slate-900');
+                    c.classList.replace('border-slate-200', 'border-slate-800');
+                });
+            } else {
+                body.classList.replace('bg-slate-950', 'bg-slate-50');
+                body.classList.replace('text-slate-200', 'text-slate-800');
+                header.classList.replace('bg-slate-900', 'bg-white');
+                header.classList.replace('border-slate-800', 'border-slate-200/80');
+                document.getElementById('headerTitle').classList.replace('text-white', 'text-slate-900');
+                themeIcon.classList.replace('fa-sun', 'fa-moon');
+                cards.forEach(c => {
+                    c.classList.replace('bg-slate-900', 'bg-white');
+                    c.classList.replace('border-slate-800', 'border-slate-200');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
